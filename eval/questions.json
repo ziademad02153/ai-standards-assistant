@@ -1,0 +1,334 @@
+[
+ {
+  "id": "mech-impact",
+  "question": "ايه طاقة الصدمات اللي بتتحط على الجهاز في اختبار القوة الميكانيكية؟",
+  "expected_clauses": [
+   "21.1"
+  ],
+  "must_have": [
+   "0[.,]5\\s*J"
+  ],
+  "negative": false
+ },
+ {
+  "id": "stability-angle",
+  "question": "At what angle is the stability test carried out for appliances used on a floor or table?",
+  "expected_clauses": [
+   "20.1"
+  ],
+  "must_have": [
+   "10\\s*(°|degrees)"
+  ],
+  "negative": false
+ },
+ {
+  "id": "capacitor-discharge",
+  "question": "ايه أقل سعة مكثف بتخلي في خطر صدمة كهربائية لما أمس أطراف القابس؟",
+  "expected_clauses": [
+   "22.5"
+  ],
+  "must_have": [
+   "0[.,]1\\s*(µF|μF|uF)"
+  ],
+  "negative": false
+ },
+ {
+  "id": "probe-b-force",
+  "question": "What force is applied with test probe B when checking protection against access to live parts?",
+  "expected_clauses": [
+   "8.1.1"
+  ],
+  "must_have": [
+   "\\b1\\s*N\\b"
+  ],
+  "negative": false
+ },
+ {
+  "id": "glowwire-850",
+  "question": "What glow-wire test severity applies to non-metallic parts supporting connections that carry more than 0.2 A in unattended appliances?",
+  "expected_clauses": [
+   "30.2.3.1",
+   "30.2.3"
+  ],
+  "must_have": [
+   "850"
+  ],
+  "negative": false
+ },
+ {
+  "id": "glowwire-attended",
+  "question": "امتى بنعمل اختبار glow-wire للأجهزة اللي بتشتغل تحت المراقبة؟",
+  "expected_clauses": [
+   "30.2.2"
+  ],
+  "must_have": [
+   "3\\s*(mm|مم)"
+  ],
+  "negative": false
+ },
+ {
+  "id": "leak-portable-I",
+  "question": "ايه الحد الأقصى لتيار التسرب للأجهزة المحمولة من الفئة I؟",
+  "expected_clauses": [
+   "13.2"
+  ],
+  "must_have": [
+   "0[.,]75\\s*mA"
+  ],
+  "negative": false
+ },
+ {
+  "id": "leak-class-II",
+  "question": "What is the maximum leakage current for class II appliances?",
+  "expected_clauses": [
+   "13.2"
+  ],
+  "must_have": [
+   "0[.,]35\\s*mA"
+  ],
+  "negative": false
+ },
+ {
+  "id": "handles-30K",
+  "question": "ما هو الحد الأقصى لارتفاع درجة الحرارة لمقابض المعدن العاري التي يمسكها المستخدم باستمرار؟",
+  "expected_clauses": [
+   "11.8"
+  ],
+  "must_have": [
+   "\\b30\\b"
+  ],
+  "negative": false
+ },
+ {
+  "id": "cord-pull-4kg",
+  "question": "What pull force and torque are applied in the cord anchorage test for an appliance with a mass over 4 kg?",
+  "expected_clauses": [
+   "25.15"
+  ],
+  "must_have": [
+   "100\\s*N",
+   "0[.,]35"
+  ],
+  "negative": false
+ },
+ {
+  "id": "cord-pull-fixed",
+  "question": "ايه قوة الشد في اختبار تثبيت السلك للأجهزة الثابتة؟",
+  "expected_clauses": [
+   "25.15"
+  ],
+  "must_have": [
+   "100\\s*N"
+  ],
+  "negative": false
+ },
+ {
+  "id": "earth-continuity",
+  "question": "What test current and voltage are used for the earthing continuity test?",
+  "expected_clauses": [
+   "27.5"
+  ],
+  "must_have": [
+   "12\\s*V",
+   "25\\s*A"
+  ],
+  "negative": false
+ },
+ {
+  "id": "annex-R",
+  "question": "What is Annex R about?",
+  "expected_clauses": [
+   "Annex R",
+   "R.1"
+  ],
+  "must_have": [
+   "software"
+  ],
+  "negative": false
+ },
+ {
+  "id": "clause-19.11",
+  "question": "What does clause 19.11 require for electronic circuits?",
+  "expected_clauses": [
+   "19.11"
+  ],
+  "must_have": [
+   "19\\.11\\.2"
+  ],
+  "negative": false
+ },
+ {
+  "id": "fuse-link-2.75",
+  "question": "How is a miniature fuse-link treated in the fault tests when the measured current is at least 2.75 times its rating?",
+  "expected_clauses": [
+   "19.12"
+  ],
+  "must_have": [
+   "2[.,]75",
+   "adequately protected"
+  ],
+  "negative": false
+ },
+ {
+  "id": "ip-marking",
+  "question": "لو الجهاز مكتوب عليه IP، المطلوب إيه؟",
+  "expected_clauses": [
+   "22.1",
+   "15.1"
+  ],
+  "must_have": [
+   "IEC 60529"
+  ],
+  "negative": false
+ },
+ {
+  "id": "marking-list",
+  "question": "What information must appliances be marked with?",
+  "expected_clauses": [
+   "7.1"
+  ],
+  "must_have": [
+   "rated voltage",
+   "model|type"
+  ],
+  "negative": false
+ },
+ {
+  "id": "instructions-hardcopy",
+  "question": "هل لازم تعليمات الاستخدام تكون ورقية مع الجهاز؟",
+  "expected_clauses": [
+   "7.12"
+  ],
+  "must_have": [
+   "hard copy|ورق|مطبوع"
+  ],
+  "negative": false
+ },
+ {
+  "id": "electric-strength",
+  "question": "How long is the electric strength test voltage applied and at what frequency?",
+  "expected_clauses": [
+   "16.3",
+   "13.3"
+  ],
+  "must_have": [
+   "1\\s*min|دقيقة",
+   "50\\s*Hz"
+  ],
+  "negative": false
+ },
+ {
+  "id": "spillage-solution",
+  "question": "ايه المحلول المستخدم في اختبار انسكاب السوائل؟",
+  "expected_clauses": [
+   "15.2"
+  ],
+  "must_have": [
+   "NaCl"
+  ],
+  "negative": false
+ },
+ {
+  "id": "clearances-table",
+  "question": "Which table gives the minimum clearances and what does it depend on?",
+  "expected_clauses": [
+   "29.1"
+  ],
+  "must_have": [
+   "Table 16",
+   "Table 15|impulse"
+  ],
+  "negative": false
+ },
+ {
+  "id": "creepage-depends",
+  "question": "المسافات الزحفية (creepage) بتعتمد على إيه؟",
+  "expected_clauses": [
+   "29.2"
+  ],
+  "must_have": [
+   "pollution|التلوث"
+  ],
+  "negative": false
+ },
+ {
+  "id": "motors-60034",
+  "question": "Do motors have to comply with IEC 60034-1?",
+  "expected_clauses": [
+   "24.1"
+  ],
+  "must_have": [
+   "not required|aren't required|لا يلزم|غير مطلوب|not have to"
+  ],
+  "negative": false
+ },
+ {
+  "id": "programmable-22.46",
+  "question": "What is required of programmable protective electronic circuits?",
+  "expected_clauses": [
+   "22.46"
+  ],
+  "must_have": [
+   "Table R\\.1"
+  ],
+  "negative": false
+ },
+ {
+  "id": "screws-metals",
+  "question": "ايه المعادن اللي ممنوع تتستخدم في المسامير والبراغي المهمة؟",
+  "expected_clauses": [
+   "28.1"
+  ],
+  "must_have": [
+   "zinc|aluminium|الزنك|الألومنيوم"
+  ],
+  "negative": false
+ },
+ {
+  "id": "radiation-toxic",
+  "question": "Does the appliance have to be tested for harmful radiation or toxic hazards?",
+  "expected_clauses": [
+   "32.1"
+  ],
+  "must_have": [
+   "without testing|deemed to comply|دون اختبار|بدون اختبار"
+  ],
+  "negative": false
+ },
+ {
+  "id": "wireways",
+  "question": "ازاي بتتحمى الأسلاك من الحواف الحادة؟",
+  "expected_clauses": [
+   "23.1"
+  ],
+  "must_have": [
+   "bushing|rounded|smooth|ملساء|ناعمة|مستدير"
+  ],
+  "negative": false
+ },
+ {
+  "id": "operation-duration",
+  "question": "For how long is the appliance operated during the heating test?",
+  "expected_clauses": [
+   "11.7"
+  ],
+  "must_have": [
+   "unfavourable|الأكثر"
+  ],
+  "negative": false
+ },
+ {
+  "id": "NEG-solar",
+  "question": "ايه متطلبات تركيب الألواح الشمسية على أسطح المباني؟",
+  "expected_clauses": [],
+  "must_have": [],
+  "negative": true
+ },
+ {
+  "id": "NEG-price",
+  "question": "What is the maximum retail price an appliance may be sold for?",
+  "expected_clauses": [],
+  "must_have": [],
+  "negative": true
+ }
+]

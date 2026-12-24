@@ -1,0 +1,15 @@
+# PhotonX — backend dependencies
+
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+PyMuPDF>=1.24.3        # PDF text extraction (imported as pymupdf)
+numpy>=1.26            # finds the ruled lines of scanned tables
+scipy>=1.11            # finds small stacked numbers (+4 over 0) on scanned pages
+Pillow>=10             # cuts the figures and tables out of the pages
+pymupdf4llm>=0.0.17    # PDF -> Markdown (tables/headings)
+chromadb>=0.5          # local persistent vector store
+httpx>=0.27            # Ollama HTTP client
+PyJWT>=2.8             # session tokens
+bcrypt>=4.1            # password hashing
+openpyxl>=3.1          # Excel export

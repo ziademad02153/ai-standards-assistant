@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="pxGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3dcaff"/>
+      <stop offset="55%" stop-color="#00aeef"/>
+      <stop offset="100%" stop-color="#0086c4"/>
+    </linearGradient>
+    <filter id="pxGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Photon core -->
+  <circle cx="32" cy="32" r="9" fill="url(#pxGrad)" filter="url(#pxGlow)"/>
+  <!-- Orbiting photon rays (the X) -->
+  <g stroke="url(#pxGrad)" stroke-width="3" stroke-linecap="round" filter="url(#pxGlow)" opacity="0.9">
+    <line x1="18" y1="18" x2="26" y2="26"/>
+    <line x1="46" y1="18" x2="38" y2="26"/>
+    <line x1="18" y1="46" x2="26" y2="38"/>
+    <line x1="46" y1="46" x2="38" y2="38"/>
+    <line x1="32" y1="8"  x2="32" y2="16"/>
+    <line x1="32" y1="48" x2="32" y2="56"/>
+    <line x1="8"  y1="32" x2="16" y2="32"/>
+    <line x1="48" y1="32" x2="56" y2="32"/>
+  </g>
+</svg>

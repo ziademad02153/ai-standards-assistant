@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+env/
+.venv/
+
+# Settings of this machine (address of its AI server); .env.example lists them
+.env
+
+# Databases & Vector Stores (Local data, do not commit)
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# User Uploads (Large files, do not commit)
+uploads/
+*.pdf
+
+# Text and pictures of the standards (copyright): results of the question tests, sample reports
+eval/results/
+eval/results_*.json
+docs/report-sample/
+
+# Tesseract Binaries (Install Tesseract on your machine instead of committing .exe/.dll files)
+tesseract-ocr/
+*.exe
+*.dll
+*.jar
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Interface (Node.js)
+node_modules/
+frontend/dist/

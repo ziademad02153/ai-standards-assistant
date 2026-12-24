@@ -54,6 +54,7 @@ OLLAMA_HOST = os.environ.get("PHOTONX_OLLAMA_HOST", "http://localhost:11434").rs
 
 CHAT_MODEL = os.environ.get("PHOTONX_CHAT_MODEL", "qwen3.5:35b-a3b")
 EMBED_MODEL = os.environ.get("PHOTONX_EMBED_MODEL", "bge-m3:latest")
+OCR_MODEL = os.environ.get("PHOTONX_OCR_MODEL", "deepseek-ocr:latest")  # reads scanned pages
 
 # Set PHOTONX_ENABLE_THINKING=1 to enable model thinking where supported.
 ENABLE_THINKING = os.environ.get("PHOTONX_ENABLE_THINKING", "0") == "1"

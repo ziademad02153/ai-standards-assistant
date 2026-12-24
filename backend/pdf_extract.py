@@ -19,7 +19,10 @@ import threading
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
+
+if TYPE_CHECKING:
+    import numpy as np
 
 import pymupdf as fitz
 
@@ -28,7 +31,7 @@ try:
 except ImportError:  # optional: falls back to plain text
     pymupdf4llm = None
 
-from . import formula_text
+from . import config, formula_text
 
 OCR_THRESHOLD = 80
 GROUP_SIZE = 8  # pages per work unit
@@ -174,7 +177,7 @@ class OcrUnavailable(RuntimeError):
 
 
 # Scanned pages are read by a vision OCR model on the Ollama server (no local install needed).
-OCR_MODEL = os.environ.get("PHOTONX_OCR_MODEL", "deepseek-ocr:latest")
+OCR_MODEL = config.OCR_MODEL
 # Plain OCR keeps tables as Markdown tables (measured: faster than the grounding prompt,
 # which glued table cells together).
 OCR_PROMPT = "<image>\nFree OCR."
@@ -271,23 +274,23 @@ def _ocr_png(png: bytes, page_label: int) -> str:
     import urllib.error
     import urllib.request
 
-    from . import config  # light import (no vector DB)
-
     body = json.dumps({
         "model": OCR_MODEL, "prompt": OCR_PROMPT, "stream": True,
         "images": [base64.b64encode(png).decode()],
         "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 6000},
     }).encode()
+    # Like ollama_client: asked directly, never through an internet proxy that Windows may have on a company computer
+    ask = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
     for wait in (5, 20, 60, 180, 300, None):  # the server is shared: an outage of some minutes must not end the indexing
         req = urllib.request.Request(f"{config.OLLAMA_HOST}/api/generate", data=body,
                                      headers={"Content-Type": "application/json"})
         try:
             parts: List[str] = []
             try:  # a stuck server takes a call and never answers it; this one it answers at once, whatever it is reading
-                urllib.request.urlopen(f"{config.OLLAMA_HOST}/api/version", timeout=15).close()
+                ask(f"{config.OLLAMA_HOST}/api/version", timeout=15).close()
             except urllib.error.HTTPError as exc:
                 raise OSError(f"the AI server is not ready: {exc!r}") from exc
-            with urllib.request.urlopen(req, timeout=600) as r:
+            with ask(req, timeout=600) as r:
                 for row in r:
                     reply = json.loads(row)
                     if reply.get("error"):
@@ -677,7 +680,6 @@ def annex_heading(text: str, lines: List[str]) -> str:
 def _ocr_cache_path(cache_key: str, page_no: int) -> Optional[Path]:
     if not cache_key:
         return None
-    from . import config
     return config.DATA_DIR / "ocr_cache" / cache_key / f"{page_no}.md"
 
 
@@ -865,7 +867,7 @@ _SMALL_SIGN = re.compile(r"\s*[+\-\u2212\u2013]\s*")
 _MARKS = r"(?:<[^>\n]+>|[_*\s])*"
 
 
-def _stacked_tolerances(page: "fitz.Page") -> List[Tuple[str, str, str, str, str]]:
+def _stacked_tolerances(page: "fitz.Page") -> List[Tuple[str, str, str, str]]:
     """Tolerances printed as two small numbers on top of each other, "t" with +4 over 0 and then "\u00b0C":
     (words before, "+4", "0", what follows). Two numbers without any sign are a fraction and stay as they are."""
     spans = [(s["text"], s["size"], s["origin"][1], s["bbox"][0], s["bbox"][2])

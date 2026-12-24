@@ -13,6 +13,7 @@ import asyncio
 import gc
 import hashlib
 import json
+import mimetypes
 import re
 import threading
 import time
@@ -26,6 +27,10 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from . import auth, config, database as db, figures, jobs, memory, ollama_client, qa, rag, vector_store
 from .database import now
 from .plain_math import arabic_order, is_arabic, plain_math
+
+# Windows lets other programs decide what a .js or .css file is; with a wrong entry the browser refuses the interface.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 app = FastAPI(title="PhotonX", version="1.0.0",
               docs_url="/docs" if config.API_DOCS else None, redoc_url=None,
@@ -78,14 +83,33 @@ def _startup() -> None:
 
 
 @app.on_event("startup")
-async def _closed_pages_are_no_errors() -> None:
-    """On Windows a browser that closes a page while it loads leaves a long error text in the server window."""
+async def _cut_connections_do_no_harm() -> None:
+    """On Windows a browser that closes a page while it loads leaves a long error text in the server window. And a connection
+    that is cut in the moment it comes in (a network scan does that) makes Python close the port: the site would run on, but
+    never answer anybody again. Here the next connection is taken instead."""
     loop = asyncio.get_running_loop()
 
+    def cut(exc) -> bool:  # the other side has ended the connection
+        return isinstance(exc, (ConnectionResetError, ConnectionAbortedError)) or getattr(exc, "winerror", 0) in (64, 1236, 10057)
+
     def handler(running, context: dict) -> None:
-        if not isinstance(context.get("exception"), (ConnectionResetError, ConnectionAbortedError)):
+        if not cut(context.get("exception")):
             running.default_exception_handler(context)
     loop.set_exception_handler(handler)
+
+    port = getattr(loop, "_proactor", None)  # the part of Python that takes the connections on Windows
+    if port:
+        take = port.accept
+
+        async def accept(listener):
+            while True:
+                try:
+                    return await take(listener)
+                except OSError as exc:
+                    if listener.fileno() == -1:  # the site is being closed
+                        raise
+                    await asyncio.sleep(0 if cut(exc) else .5)
+        port.accept = lambda listener: asyncio.ensure_future(accept(listener))
 
 
 # ---------------------------------------------------------------------------
@@ -1199,9 +1223,11 @@ def unknown_service(rest: str):
 def serve_spa(full_path: str):
     index = config.FRONTEND_DIR / "index.html"
     root = config.FRONTEND_DIR.resolve()
-    target = (root / full_path).resolve() if full_path else root
-    # Only files inside the frontend folder; '..' or encoded '\' must never escape it.
-    if full_path and target.is_relative_to(root) and target.is_file():
+    # Only files inside the frontend folder. "\\computer\share" and "//computer/share" are folders of another computer to
+    # Windows, and resolve() would already call that computer: such an address is sorted out before.
+    inside = bool(full_path) and not full_path.startswith("/") and not re.search(r"[\\:\x00]", full_path)
+    target = (root / full_path).resolve() if inside else root
+    if inside and target.is_relative_to(root) and target.is_file():
         return FileResponse(str(target))
     if index.exists():
         return FileResponse(str(index), headers={"Cache-Control": "no-cache"})

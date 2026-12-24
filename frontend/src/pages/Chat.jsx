@@ -286,7 +286,7 @@ export default function Chat({ ctx, chatId }) {
                         <span className="msg-status-time">{fmtSec(job.elapsed)}</span>
                         <span className="cursor"></span>
                       </div>
-                      {job.status === 'waiting' && <p className="job-note">The AI server is busy or not reachable right now. The answer continues by itself as soon as it is back.</p>}
+                      {job.status === 'waiting' && <p className="job-note">{job.error}</p>}
                       {offline && <p className="job-note">Connection to RAGURA lost. Reconnecting; your answer keeps running on the server.</p>}
                       <Steps steps={job.steps} />
                     </div>

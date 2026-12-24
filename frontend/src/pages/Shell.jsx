@@ -92,7 +92,9 @@ export default function Shell({ user: signedIn, onSignOut }) {
     refreshBadge();
     if (isSuperAdminRole(user.role)) {
       api('/api/status')
-        .then((s) => setStatus(s.online ? { ok: true, text: `${s.chat_model} · live` } : { ok: false, text: 'Ollama offline' }))
+        .then((s) => setStatus(!s.online ? { ok: false, text: 'Ollama offline' }
+          : s.missing.length ? { ok: false, text: `Not on the AI server: ${s.missing.join(', ')}` }
+            : { ok: true, text: `${s.chat_model} · live` }))
         .catch(() => setStatus({ ok: false, text: 'Server offline' }));
     }
   }, [reloadTaxonomy, refreshBadge, user.role]);

@@ -23,19 +23,39 @@ def _client(timeout: float = config.HTTP_TIMEOUT) -> httpx.Client:
     return httpx.Client(timeout=httpx.Timeout(timeout, connect=min(timeout, 10)), trust_env=False)
 
 
+def _check(r: httpx.Response) -> None:
+    """raise_for_status() with the reason the server gives ("model requires more system memory ...")."""
+    if not r.is_success:
+        try:
+            said = json.loads(r.read())["error"]
+        except (ValueError, KeyError, TypeError):
+            said = r.reason_phrase
+        raise httpx.HTTPStatusError(f"{r.status_code} {said}", request=r.request, response=r)
+
+
+def _missing(models: List[str]) -> List[str]:
+    """The models of the settings that are not installed. The server lists each with its version; a name without one means ':latest'."""
+    def full(name: str) -> str:
+        name = name.lower().removeprefix("registry.ollama.ai/").removeprefix("library/")
+        return name if ":" in name.rsplit("/", 1)[-1] else f"{name}:latest"
+    there = {full(m) for m in models}
+    return [m for m in (config.CHAT_MODEL, config.EMBED_MODEL, config.OCR_MODEL) if full(m) not in there]
+
+
 def health() -> dict:
     """Return model availability info for the UI status pill."""
     try:
         with _client(5) as c:
             r = c.get(f"{config.OLLAMA_HOST}/api/tags")
             r.raise_for_status()
-            models = [m.get("name") for m in r.json().get("models", [])]
+            models = [m.get("name") or "" for m in r.json().get("models", [])]
         return {
             "online": True,
             "host": config.OLLAMA_HOST,
             "chat_model": config.CHAT_MODEL,
             "embed_model": config.EMBED_MODEL,
             "models": models,
+            "missing": _missing(models),
         }
     except Exception as exc:  # noqa: BLE001 - surface any failure to UI
         return {
@@ -43,6 +63,7 @@ def health() -> dict:
             "host": config.OLLAMA_HOST,
             "chat_model": config.CHAT_MODEL,
             "embed_model": config.EMBED_MODEL,
+            "missing": [],
             "error": str(exc),
         }
 
@@ -55,7 +76,7 @@ def embed(texts: List[str]) -> List[List[float]]:
     try:
         with _client() as c:
             r = c.post(f"{config.OLLAMA_HOST}/api/embed", json=payload)
-            r.raise_for_status()
+            _check(r)
             data = r.json()
     except Exception as exc:  # noqa: BLE001
         raise OllamaError(f"Embedding failed against {config.OLLAMA_HOST}: {exc}") from exc
@@ -92,7 +113,7 @@ def chat_stream(messages: List[dict], options: dict | None = None) -> Generator[
     try:
         with _client() as c:
             with c.stream("POST", f"{config.OLLAMA_HOST}/api/chat", json=payload) as r:
-                r.raise_for_status()
+                _check(r)
                 for line in r.iter_lines():
                     if not line:
                         continue
@@ -135,7 +156,7 @@ def chat_once(messages: List[dict], model: str | None = None,
     try:
         with _client() as c:
             r = c.post(f"{config.OLLAMA_HOST}/api/chat", json=payload)
-            r.raise_for_status()
+            _check(r)
             data = r.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise OllamaError(f"Chat request failed against {config.OLLAMA_HOST}: {exc}") from exc

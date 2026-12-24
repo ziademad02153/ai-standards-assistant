@@ -106,6 +106,7 @@ The browser talks to the server over HTTP. The server keeps its data in two loca
 | Python | 3.10 or newer (developed with 3.13) |
 | Node.js | 22.12 or newer, to build the interface |
 | Ollama | A server the machine can reach, with the three models below |
+| C++ runtime | The newest [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe) of Microsoft (x64). RAGURA says so at the start when it is missing or older than 14.40 |
 | Windows | Developed and used on Windows. `run.bat` and the second page reader are for Windows only |
 
 On the Ollama server:
@@ -168,11 +169,18 @@ npm run dev
 
 This starts the server and the interface together, and changes show at once at `http://localhost:5173`. After a change to the interface, run `npm run build` before using `run.bat` again.
 
+### On a server
+
+`run.bat` is for starting by hand: the site runs as long as its window is open. On a server, let the Task Scheduler start `run-server.bat` with Windows instead. It needs no window, starts the site again if it ends by itself or no longer answers, and writes what the site says to `data/logs/ragura-<year>-<month>.log`, every line with date and time.
+
+`stop-server.bat` ends it, for example before an update or a backup. Keep `data/`, `uploads/` and `.env` when you replace the program files: they hold the accounts, chats, standards and settings.
+
 ### Troubleshooting
 
 | What you see | What to do |
 | :--- | :--- |
-| "Waiting for the AI server" in a chat | The Ollama server does not answer. Check the address in `.env`, start `run.bat` again after a change, and check with `ollama list` on the server that the three models are there. The question is sent again every 15 seconds for up to one hour |
+| "Waiting for the AI server" in a chat | The Ollama server does not answer, or a model is missing: the text below the title names it. Check the address in `.env`, start `run.bat` again after a change, and check with `ollama list` on the server that the three models are there. The question is sent again every 15 seconds for up to one hour |
+| "Not on the AI server" at the bottom left | A model of the settings is not installed. Run `ollama pull <name>` on the Ollama server |
 | "RAGURA is already running on this computer" | The index can be open in one program only. Use the window that is already open, or close it first |
 | Port 8900 is taken by another program | Start with a different port, for example `.\run.bat 9000` |
 | The first answer after a break takes longer | The Ollama server loads its models again when they have not been used for a few minutes |
@@ -221,7 +229,8 @@ ai-standards-assistant/
 │   ├── vector_store.py      # ChromaDB: vectors and keyword search
 │   ├── ollama_client.py     # Connection to the Ollama server
 │   ├── database.py          # SQLite: accounts, files, chats
-│   └── auth.py              # Passwords and sign-in tokens
+│   ├── auth.py              # Passwords and sign-in tokens
+│   └── server.py            # Keeps the site running on a server and writes its log
 ├── frontend/                # React interface (Vite)
 │   ├── src/pages/           # One file per page
 │   ├── src/components/      # Shared parts: icons, dialogs, clause sources, figures
@@ -232,10 +241,12 @@ ai-standards-assistant/
 ├── .env.example             # All settings, ready to copy to .env
 ├── requirements.txt         # Python packages
 ├── package.json             # Interface packages and the commands dev and build
-└── run.bat                  # Start file for Windows
+├── run.bat                  # Start by hand, in a window
+├── run-server.bat           # Start on a server, for the Task Scheduler
+└── stop-server.bat          # End what run-server.bat started
 ```
 
-The folders `data/` (database, index, pages read, figures) and `uploads/` (the PDFs) are created on the first start.
+The folders `data/` (database, index, pages read, figures, logs) and `uploads/` (the PDFs) are created on the first start.
 
 ## API
 

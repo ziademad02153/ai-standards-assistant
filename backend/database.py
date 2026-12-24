@@ -6,6 +6,7 @@ and is more than fast enough for this multi-user but low-QPS tool.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from typing import Any, Iterable, Optional
@@ -164,6 +165,18 @@ def init() -> None:
                 _conn.execute(f"ALTER TABLE files ADD COLUMN {_col} {_typ}")
                 _conn.commit()
 
+        if "begun" not in {r["name"] for r in _conn.execute("PRAGMA table_info(answer_jobs)").fetchall()}:
+            _conn.execute("ALTER TABLE answer_jobs ADD COLUMN begun INTEGER NOT NULL DEFAULT 0")  # see jobs.resume_all
+            _conn.commit()
+
+        # Every PDF is kept with its full path. After the project was moved or copied to another folder or
+        # computer, the files are found again in the uploads folder beside it.
+        for r in _conn.execute("SELECT id, stored_path FROM files").fetchall():
+            here = config.UPLOAD_DIR / re.split(r"[\\/]", r["stored_path"])[-1]
+            if str(here) != r["stored_path"] and here.is_file():
+                _conn.execute("UPDATE files SET stored_path = ? WHERE id = ?", (str(here), r["id"]))
+        _conn.commit()
+
         user_cols = {r["name"] for r in _conn.execute("PRAGMA table_info(users)").fetchall()}
         if "permissions" not in user_cols:
             _conn.execute(
@@ -171,30 +184,17 @@ def init() -> None:
             )
             _conn.commit()
 
-        default_admin = _conn.execute(
-            "SELECT * FROM users WHERE username = ?",
-            (config.DEFAULT_ADMIN_USERNAME,),
-        ).fetchone()
-        if default_admin is None:
-            _conn.execute(
-                "INSERT INTO users (username, password_hash, role, permissions, created_at) VALUES (?,?,?,?,?)",
-                (
-                    config.DEFAULT_ADMIN_USERNAME,
-                    auth.hash_password(config.new_first_password()),
-                    "super_admin",
-                    json.dumps({"update_rag": True, "add_rag": True, "remove_rag": True}),
-                    time.time(),
-                ),
-            )
-        else:
-            _conn.execute(
-                "UPDATE users SET role = ?, permissions = ? WHERE username = ?",
-                (
-                    "super_admin",
-                    json.dumps({"update_rag": True, "add_rag": True, "remove_rag": True}),
-                    config.DEFAULT_ADMIN_USERNAME,
-                ),
-            )
+        # The first super admin, made only while there is none. It can get another name later: the old one must not come back
+        # beside it at the next start, and an ordinary account called "admin" must not be lifted.
+        if _conn.execute("SELECT 1 FROM users WHERE role = 'super_admin'").fetchone() is None:
+            name, rights = config.DEFAULT_ADMIN_USERNAME, json.dumps({"update_rag": True, "add_rag": True, "remove_rag": True})
+            if _conn.execute("SELECT 1 FROM users WHERE username = ?", (name,)).fetchone():
+                _conn.execute("UPDATE users SET role = 'super_admin', permissions = ? WHERE username = ?", (rights, name))
+            else:
+                _conn.execute(
+                    "INSERT INTO users (username, password_hash, role, permissions, created_at) VALUES (?,?,'super_admin',?,?)",
+                    (name, auth.hash_password(config.new_first_password()), rights, time.time()),
+                )
 
         # Seed taxonomy, on the first run only: an item the admin removed must not come back at every start.
         first_run = _conn.execute("SELECT COUNT(*) AS c FROM taxonomy").fetchone()["c"] == 0

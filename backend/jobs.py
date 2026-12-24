@@ -90,15 +90,19 @@ def start(job_id: int) -> None:
 
 
 def retry(job_id: int) -> None:
-    _save(job_id, status="running", error=None, steps="[]", started=now(), finished=None, updated_at=now())
+    _save(job_id, status="running", error=None, steps="[]", begun=0, started=now(), finished=None, updated_at=now())
     start(job_id)
 
 
 def resume_all() -> int:
-    """At server start: every job that was working when the server stopped is started again."""
+    """At server start: every job that was working when the server stopped is started again. One whose work has begun four
+    times and never came to an end is left to the user: it may be the very thing that ends the server."""
+    db.ex("UPDATE answer_jobs SET status = 'error', error = ?, finished = ?, updated_at = ?"
+          " WHERE status IN ('running','waiting') AND begun > 3",
+          "This answer was cut off several times because the site was restarted.", now(), now())
     rows = db.q("SELECT id FROM answer_jobs WHERE status IN ('running','waiting')")
     for r in rows:
-        _save(r["id"], steps="[]", started=now(), updated_at=now())
+        _save(r["id"], status="running", error=None, steps="[]", started=now(), updated_at=now())
         start(r["id"])
     return len(rows)
 
@@ -230,6 +234,8 @@ def _pipeline(job_id: int) -> None:
     def begin(name: str) -> None:
         still_wanted()
         close_running()
+        if not steps:
+            db.ex("UPDATE answer_jobs SET begun = begun + 1 WHERE id = ?", job_id)  # see resume_all
         for i, s in enumerate(steps):  # a retried step starts again; the steps after it are redone
             if s["name"] == name:
                 del steps[i:]
@@ -242,19 +248,26 @@ def _pipeline(job_id: int) -> None:
         waited_since = None
         while True:
             still_wanted()
+            server = ollama_client.health()
+            absent = [m for m in server["missing"] if m != config.OCR_MODEL]  # that one is only for new standards
             try:
-                if not ollama_client.health()["online"]:  # a stuck server takes the call and never answers it
+                if not server["online"]:  # a stuck server takes the call and never answers it
                     raise ollama_client.OllamaError("The AI server does not answer")
+                if absent:
+                    raise ollama_client.OllamaError(f"The AI server works, but this model is not installed on it: {', '.join(absent)}.")
                 result = fn()
                 if waited_since is not None:
                     _save(job_id, status="running", error=None, updated_at=now())
                 return result
-            except ollama_client.OllamaError:
+            except ollama_client.OllamaError as exc:
+                if waited_since is None:  # once per pause, for the log
+                    print(f"[jobs] job {job_id} waits for the AI server: {exc} {server.get('error', '')}")
                 waited_since = waited_since or now()
                 if now() - waited_since > GIVE_UP_AFTER:
                     raise
                 _save(job_id, status="waiting", updated_at=now(),
-                      error="The AI server is busy or not reachable. Waiting, the answer continues by itself when it is back.")
+                      error=f"{exc} The answer continues by itself as soon as it is there." if absent else
+                      "The AI server is busy or not reachable right now. The answer continues by itself as soon as it is back.")
                 time.sleep(RETRY_EVERY)
 
     history = db.q("SELECT role, content FROM messages WHERE chat_id = ? ORDER BY created_at DESC LIMIT 6", chat_id)[::-1]

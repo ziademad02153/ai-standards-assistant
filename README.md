@@ -168,6 +168,16 @@ npm run dev
 
 This starts the server and the interface together, and changes show at once at `http://localhost:5173`. After a change to the interface, run `npm run build` before using `run.bat` again.
 
+### Troubleshooting
+
+| What you see | What to do |
+| :--- | :--- |
+| "Waiting for the AI server" in a chat | The Ollama server does not answer. Check the address in `.env`, start `run.bat` again after a change, and check with `ollama list` on the server that the three models are there. The question is sent again every 15 seconds for up to one hour |
+| "RAGURA is already running on this computer" | The index can be open in one program only. Use the window that is already open, or close it first |
+| Port 8900 is taken by another program | Start with a different port, for example `.\run.bat 9000` |
+| The first answer after a break takes longer | The Ollama server loads its models again when they have not been used for a few minutes |
+| A standard is not offered on the Dashboard | It appears after it has been indexed, under the country, category, sub category and test type it was uploaded with |
+
 ## Settings
 
 All settings are optional. Set them in the file `.env` or as environment variables; the environment comes first.
